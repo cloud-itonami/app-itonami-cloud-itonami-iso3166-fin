@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-fin
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.iso3166finmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-fin")
+  (:iri-base "https://itonami.cloud/ns/iso3166-fin-market-entry-compliance#")
+
+  (class :iso3166-fin-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/provisionCode :iso3166-fin-market-entry-compliance/chapterNumber :iso3166-fin-market-entry-compliance/sectionNumber :iso3166-fin-market-entry-compliance/summaryText :iso3166-fin-market-entry-compliance/sourceUrl :iso3166-fin-market-entry-compliance/retrievedAt])
+    (:invariant "sourceUrl != null AND retrievedAt != null")
+    (:meaning "Enforces that every statute provision has a sourceUrl and retrievedAt timestamp; no provision may exist without provenance."))
+
+  (class :iso3166-fin-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/phaseCode :iso3166-fin-market-entry-compliance/phaseLabel :iso3166-fin-market-entry-compliance/sequenceOrder :iso3166-fin-market-entry-compliance/isMandatory :iso3166-fin-market-entry-compliance/estimatedDurationDays :iso3166-fin-market-entry-compliance/governorRuleId])
+    (:invariant "hasSpecBasis == true AND sourceUrl != null AND retrievedAt != null")
+    (:meaning "Guarantees that no culture catalog entry exists without a verified source; entries not in culture.facts/catalog have no spec-basis."))
+
+  (class :iso3166-fin-market-entry-compliance/CultureCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/iso3166Code :iso3166-fin-market-entry-compliance/category :iso3166-fin-market-entry-compliance/entryName :iso3166-fin-market-entry-compliance/summaryText :iso3166-fin-market-entry-compliance/sourceUrl :iso3166-fin-market-entry-compliance/retrievedAt])
+    (:invariant "isEnforced == false OR lastEvaluatedAt != null")
+    (:meaning "Ensures that a governor rule cannot be marked as enforced unless it has been evaluated at least once."))
+
+  (class :iso3166-fin-market-entry-compliance/ComplianceRegistryRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/actorIdentifier :iso3166-fin-market-entry-compliance/registrationStatus :iso3166-fin-market-entry-compliance/taxIdVerified :iso3166-fin-market-entry-compliance/euEstablishmentConfirmed :iso3166-fin-market-entry-compliance/lastAuditTimestamp :iso3166-fin-market-entry-compliance/auditScore])
+    (:invariant "isImmutable == true implies no subsequent mutation is permitted")
+    (:meaning "Protects the append-only nature of the audit ledger; once sealed, entries cannot be modified."))
+
+  (class :iso3166-fin-market-entry-compliance/GovernorRule
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/ruleCode :iso3166-fin-market-entry-compliance/ruleDescription :iso3166-fin-market-entry-compliance/severity :iso3166-fin-market-entry-compliance/isEnforced :iso3166-fin-market-entry-compliance/lastEvaluatedAt])
+    (:invariant "registrationStatus == 'active' implies taxIdVerified == true")
+    (:meaning "Requires that taxIdVerified must be true before a registry record can advance to active status."))
+
+  (class :iso3166-fin-market-entry-compliance/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-fin-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-fin-market-entry-compliance/entityId)
+    (:required [:iso3166-fin-market-entry-compliance/entityId :iso3166-fin-market-entry-compliance/actionType :iso3166-fin-market-entry-compliance/actorId :iso3166-fin-market-entry-compliance/occurredAt :iso3166-fin-market-entry-compliance/payloadHash :iso3166-fin-market-entry-compliance/isImmutable])
+    (:invariant "FORALL pairs (a,b) in phases: a.sequenceOrder != b.sequenceOrder AND sequenceOrder > 0")
+    (:meaning "Ensures market-entry phases form a total order with no gaps or duplicates in sequenceOrder."))
+
+  (relation :iso3166-fin-market-entry-compliance/governsPhase
+    (:from :iso3166-fin-market-entry-compliance/GovernorRule)
+    (:to :iso3166-fin-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :iso3166-fin-market-entry-compliance/entityId))
+
+  (relation :iso3166-fin-market-entry-compliance/referencesStatute
+    (:from :iso3166-fin-market-entry-compliance/MarketEntryPhase)
+    (:to :iso3166-fin-market-entry-compliance/StatuteProvision)
+    (:foreign-key :iso3166-fin-market-entry-compliance/entityId))
+
+  (relation :iso3166-fin-market-entry-compliance/tracksCompliance
+    (:from :iso3166-fin-market-entry-compliance/ComplianceRegistryRecord)
+    (:to :iso3166-fin-market-entry-compliance/StatuteProvision)
+    (:foreign-key :iso3166-fin-market-entry-compliance/entityId))
+
+  (relation :iso3166-fin-market-entry-compliance/logsAudit
+    (:from :iso3166-fin-market-entry-compliance/ComplianceRegistryRecord)
+    (:to :iso3166-fin-market-entry-compliance/AuditLedgerEntry)
+    (:foreign-key :iso3166-fin-market-entry-compliance/entityId))
+
+  (relation :iso3166-fin-market-entry-compliance/catalogsCulture
+    (:from :iso3166-fin-market-entry-compliance/CultureCatalogEntry)
+    (:to :iso3166-fin-market-entry-compliance/StatuteProvision)
+    (:foreign-key :iso3166-fin-market-entry-compliance/entityId))
+
+  (action :iso3166-fin-market-entry-compliance/register-market-entry-actor
+    (:target :iso3166-fin-market-entry-compliance/ComplianceRegistryRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new compliance registry record for a market-entry actor and initiates tax-ID verification."))
+
+  (action :iso3166-fin-market-entry-compliance/verify-tax-identity
+    (:target :iso3166-fin-market-entry-compliance/ComplianceRegistryRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Triggers verification of the actor's y-tunnus against Finnish tax authority records and updates the taxIdVerified flag."))
+
+  (action :iso3166-fin-market-entry-compliance/evaluate-governor-rule
+    (:target :iso3166-fin-market-entry-compliance/GovernorRule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Runs the governor rule against current registry and phase data, updating lastEvaluatedAt and isEnforced status."))
+
+  (action :iso3166-fin-market-entry-compliance/append-audit-entry
+    (:target :iso3166-fin-market-entry-compliance/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the audit ledger capturing a state transition with payload hash."))
+
+  (action :iso3166-fin-market-entry-compliance/ingest-culture-catalog-entry
+    (:target :iso3166-fin-market-entry-compliance/CultureCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Adds a new entry to the national culture catalog after verifying the source URL was fetched and read."))
+
+  (action :iso3166-fin-market-entry-compliance/advance-market-entry-phase
+    (:target :iso3166-fin-market-entry-compliance/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions a market-entry workflow to the next phase, enforcing governor rules and logging the transition."))
+
+)
